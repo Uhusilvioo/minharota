@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Minha Rota</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>html,body,#m{height:100%;margin:0}#s{position:fixed;bottom:20px;left:12px;right:12px;z-index:999;background:#fff;color:#111;padding:10px;border-radius:8px;font:15px sans-serif}</style>
+</head><body><div id="m"></div><div id="s">Carregando...</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const q=new URLSearchParams(location.hash.slice(1)), id=q.get('id'), db=q.get('db');
+const s=document.getElementById('s');
+const map=L.map('m').setView([-1.72,-48.88],5);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+const linha=L.polyline([],{weight:5}).addTo(map);
+let marca, primeiro=true;
+async function atualizar(){
+  try{
+    const r=await fetch(`${db}/rotas/${encodeURIComponent(id)}/pontos.json`);
+    if(!r.ok) throw 0;
+    const p=Object.values(await r.json()||{}).sort((a,b)=>a.t-b.t);
+    if(!p.length){s.textContent='Aguardando a primeira posição...';return}
+    const c=p.map(x=>[x.lat,x.lng]), u=p[p.length-1];
+    linha.setLatLngs(c);
+    marca ? marca.setLatLng(c[c.length-1]) : marca=L.circleMarker(c[c.length-1],{radius:9,color:'red'}).addTo(map);
+    if(primeiro){map.setView(c[c.length-1],16);primeiro=false}
+    s.textContent='Última posição: '+new Date(u.t).toLocaleString('pt-BR')+' · '+p.length+' pontos';
+  }catch(e){s.textContent='Não foi possível carregar. Confira o link e a internet.'}
+}
+if(id && /^https:\/\//.test(db||'')){atualizar();setInterval(atualizar,10000)} else s.textContent='Link incompleto.';
+</script></body></html>

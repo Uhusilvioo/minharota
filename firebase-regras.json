@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "rotas": {
+      "$id": {
+        ".read": "$id.length >= 32",
+        "pontos": {
+          "$p": {
+            ".write": "$id.length >= 32 && !data.exists()",
+            ".validate": "newData.hasChildren(['lat','lng','t'])"
+          }
+        }
+      }
+    }
+  }
+}
